@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <!-- 진짜 앱처럼 보이게 만드는 마법의 태그들 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>NeckCare - 3분 재활</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+            background-color: #f0f4f8;
+            display: flex;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        .app-container {
+            width: 100%;
+            max-width: 400px;
+            background-color: #ffffff;
+            height: 100%;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+        header {
+            background-color: #4A90E2;
+            color: white;
+            text-align: center;
+            padding: 20px 0;
+            /* 스마트폰 상단 상태바(시계, 배터리) 공간 확보 */
+            padding-top: env(safe-area-inset-top, 40px);
+            font-size: 20px;
+            font-weight: bold;
+        }
+        .screen {
+            flex: 1;
+            padding: 30px 20px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+        .screen.active {
+            display: flex;
+        }
+        h2 { color: #333; margin-bottom: 10px; line-height: 1.3; }
+        p { color: #666; margin-bottom: 30px; line-height: 1.5; }
+        
+        .progress-box {
+            background-color: #e8f0fe;
+            border-radius: 15px;
+            padding: 30px;
+            width: 80%;
+            margin-bottom: 40px;
+        }
+        .progress-box h1 {
+            color: #4A90E2;
+            font-size: 40px;
+            margin: 10px 0;
+        }
+        
+        .btn-primary {
+            background-color: #4A90E2;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            padding: 15px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            width: 80%;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .btn-primary:active { background-color: #357ABD; }
+        .btn-primary:disabled { background-color: #ccc; cursor: not-allowed; }
+        
+        .timer-display {
+            font-size: 60px;
+            font-weight: bold;
+            color: #ff6b6b;
+            margin: 30px 0;
+        }
+        .exercise-img {
+            width: 130px;
+            height: 130px;
+            background-color: #eee;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+            font-size: 60px;
+        }
+        .step-indicator {
+            color: #4A90E2;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>NeckCare</header>
+
+    <div id="home-screen" class="screen active">
+        <h2>직장인 3분 재활 루틴</h2>
+        <p>하루 3번, 거북목과 작별하세요!</p>
+        
+        <div class="progress-box">
+            <div>오늘의 완료 횟수</div>
+            <h1 id="progress-count">0 / 3</h1>
+        </div>
+
+        <button class="btn-primary" onclick="startRoutine()">스트레칭 시작하기</button>
+    </div>
+
+    <div id="timer-screen" class="screen">
+        <div class="step-indicator" id="exercise-step">Step 1 / 10</div>
+        <h2 id="exercise-title">제목</h2>
+        <div class="exercise-img" id="exercise-img">💆</div>
+        <p id="exercise-desc">설명</p>
+        
+        <div class="timer-display" id="timer">00:10</div>
+
+        <button class="btn-primary" id="timer-btn">진행 중...</button>
+    </div>
+</div>
+
+<script>
+    const exercises = [
+        { title: "1. 뒷목 늘리기", desc: "깍지 낀 손으로 뒷머리를 지그시 누르며<br>턱을 가슴 쪽으로 당겨주세요.", img: "💆", duration: 10 },
+        { title: "2. 앞목 늘리기", desc: "쇄골을 양손으로 가볍게 누른 채<br>천장을 향해 턱을 들어 올리세요.", img: "🦒", duration: 10 },
+        { title: "3. 좌우 목 늘리기", desc: "오른손으로 왼쪽 귀 윗부분을 잡고<br>오른쪽으로 천천히 당겨주세요.", img: "傾", duration: 10 },
+        { title: "4. 도리도리 운동", desc: "시선을 수평으로 유지한 채<br>고개를 좌우로 천천히 끝까지 돌려주세요.", img: "👀", duration: 10 },
+        { title: "5. 어깨 으쓱하기", desc: "숨을 들이마시며 양어깨를 귀까지 올렸다가<br>내쉬며 툭 떨어뜨리세요.", img: "🤷", duration: 10 },
+        { title: "6. 어깨 뒤로 돌리기", desc: "어깨에 힘을 빼고<br>앞에서 뒤로 천천히 큰 원을 그려주세요.", img: "🔄", duration: 10 },
+        { title: "7. W자 가슴 펴기", desc: "양팔을 W자로 구부리고<br>날개뼈를 모으며 가슴을 활짝 펴주세요.", img: "🙆‍♂️", duration: 10 },
+        { title: "8. 흉근 늘리기", desc: "양손을 등 뒤에서 깍지 끼고<br>가슴을 내밀며 팔을 위로 살짝 들어 올리세요.", img: "👐", duration: 10 },
+        { title: "9. 고양이 자세", desc: "두 손을 앞으로 뻗어 깍지 끼고<br>등을 둥글게 말아 배꼽을 바라보세요.", img: "🐈", duration: 10 },
+        { title: "10. 턱 당기기 (친턱)", desc: "시선은 정면을 향하고<br>투턱을 만든다는 느낌으로 턱을 뒤로 당기세요.", img: "🐢", duration: 10 }
+    ];
+
+    let todayCount = 0;
+    let timerInterval;
+    let currentExerciseIndex = 0;
+
+    function getTodayDateString() {
+        const today = new Date();
+        return `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`;
+    }
+
+    function loadSavedProgress() {
+        const savedDate = localStorage.getItem('neckCareDate');
+        const savedCount = localStorage.getItem('neckCareCount');
+        const todayStr = getTodayDateString();
+
+        if (savedDate === todayStr && savedCount) {
+            todayCount = parseInt(savedCount, 10);
+        } else {
+            todayCount = 0;
+        }
+        document.getElementById('progress-count').innerText = `${todayCount} / 3`;
+    }
+
+    loadSavedProgress();
+
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(screen => {
+            screen.classList.remove('active');
+        });
+        document.getElementById(screenId).classList.add('active');
+    }
+
+    function startRoutine() {
+        currentExerciseIndex = 0;
+        showScreen('timer-screen');
+        loadExercise(currentExerciseIndex);
+    }
+
+    function loadExercise(index) {
+        const ex = exercises[index];
+        document.getElementById('exercise-step').innerText = `Step ${index + 1} / ${exercises.length}`;
+        document.getElementById('exercise-title').innerText = ex.title;
+        document.getElementById('exercise-desc').innerHTML = ex.desc;
+        document.getElementById('exercise-img').innerText = ex.img;
+        
+        startTimer(ex.duration);
+    }
+
+    function startTimer(seconds) {
+        let timeLeft = seconds;
+        const timerDisplay = document.getElementById('timer');
+        const timerBtn = document.getElementById('timer-btn');
+        
+        timerDisplay.innerText = formatTime(timeLeft);
+        timerBtn.innerText = "진행 중...";
+        timerBtn.disabled = true;
+
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            timerDisplay.innerText = formatTime(timeLeft);
+
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                timerBtn.disabled = false;
+                
+                if (currentExerciseIndex < exercises.length - 1) {
+                    timerBtn.innerText = "다음 동작 가기";
+                    timerBtn.onclick = () => {
+                        currentExerciseIndex++;
+                        loadExercise(currentExerciseIndex);
+                    };
+                } else {
+                    timerBtn.innerText = "운동 완료 (홈으로)";
+                    timerBtn.onclick = finishRoutine;
+                }
+            }
+        }, 1000);
+    }
+
+    function formatTime(seconds) {
+        let m = Math.floor(seconds / 60).toString().padStart(2, '0');
+        let s = (seconds % 60).toString().padStart(2, '0');
+        return `${m}:${s}`;
+    }
+
+    function finishRoutine() {
+        if(todayCount < 3) {
+            todayCount++;
+            document.getElementById('progress-count').innerText = `${todayCount} / 3`;
+            const todayStr = getTodayDateString();
+            localStorage.setItem('neckCareDate', todayStr);
+            localStorage.setItem('neckCareCount', todayCount);
+        }
+        showScreen('home-screen');
+    }
+</script>
+
+</body>
+</html>
